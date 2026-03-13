@@ -1,3 +1,9 @@
+# author Kevin Andreic
+# author Benjamin Wall Freyne
+# __version__ = "1.0.0"
+#__email__   = "kevin.andreic@elev.ga.dbgy.se"
+# __email__  = "benjamin.wallfreyne@elev.ga.dbgy.se"
+
 import pygame
 
 WIDTH, HEIGHT = 900, 600
@@ -23,3 +29,4 @@ M_OUTLINE   = (80, 40, 5)
 MENU    = "menu"
 PLAYING = "playing"
 PAUSED  = "paused"
+

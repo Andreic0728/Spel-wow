@@ -1,3 +1,9 @@
+# author Kevin Andreic
+# author Benjamin Wall Freyne
+# __version__ = "1.0.0"
+#__email__   = "kevin.andreic@elev.ga.dbgy.se"
+# __email__  = "benjamin.wallfreyne@elev.ga.dbgy.se"
+
 import pygame
 import math
 import random
@@ -6,14 +12,15 @@ from constants import (
     GREEN, YELLOW, WHITE, BLACK, RED,
     M_BODY, M_BODY_DARK, M_FACE, M_EYE_W, M_OUTLINE
 )
-from drawing import draw_btd_monkey, draw_banana_tree
+from entities import draw_btd_monkey, draw_banana_tree
 
-screen = None                                   
-
+screen = None 
 def set_screen(s):
     global screen
     screen = s
 
+
+# ─── SOL ───────────────────────────────────────────────────────────────────────
 class Sun:
     def __init__(self, x, y):
         self.x = x
@@ -32,7 +39,9 @@ class Sun:
         pygame.draw.circle(screen, (255, 255, 200), (int(self.x - 6), int(self.y - 6)), 5)
         pygame.draw.circle(screen, (255, 200, 0),  (int(self.x), int(self.y)), self.radius, 2)
 
-class Tower:
+
+# ─── Banan träd ────────────────────────────────────────────────────────────────────
+class Plant:
     GRID_LEFT = (WIDTH - COLS * GRID_SIZE) // 2
     GRID_TOP  = 100
 
@@ -47,7 +56,8 @@ class Tower:
     def draw(self): pass
     def update(self): pass
 
-class BananaTree(Tower):
+
+class Sunflower(Plant):
     def __init__(self, row, col):
         super().__init__(row, col)
         self.sun_timer    = 0
@@ -65,28 +75,30 @@ class BananaTree(Tower):
     def draw(self):
         draw_banana_tree(screen, self.x, self.y + 10, self.bob)
 
-class DartMonkey(Tower):
+
+class Peashooter(Plant):
     def __init__(self, row, col):
         super().__init__(row, col)
         self.shoot_timer    = 0
         self.shoot_interval = 110
         self.aiming         = False
 
-    def update(self, birds):
+    def update(self, zombies):
         self.shoot_timer += 1
         self.aiming = False
-        for z in birds:
+        for z in zombies:
             if z.row == self.row and z.x > self.x:
                 self.aiming = True
                 if self.shoot_timer >= self.shoot_interval:
                     self.shoot_timer = 0
-                    return Arrow(self.x, self.y, self.row)
+                    return Pea(self.x, self.y, self.row)
         return None
 
     def draw(self):
         draw_btd_monkey(screen, self.x, self.y + 8, scale=0.85)
 
-class DoubleDartMonkey(Tower):
+
+class Repeater(Plant):
     def __init__(self, row, col):
         super().__init__(row, col)
         self.shoot_timer    = 0
@@ -94,19 +106,19 @@ class DoubleDartMonkey(Tower):
         self.double_shot    = False
         self.aiming         = False
 
-    def update(self, birds):
+    def update(self, zombies):
         self.shoot_timer += 1
         self.aiming = False
-        for z in birds:
+        for z in zombies:
             if z.row == self.row and z.x > self.x:
                 self.aiming = True
                 if self.shoot_timer >= self.shoot_interval:
                     self.shoot_timer = 0
                     self.double_shot = True
-                    return Arrow(self.x, self.y, self.row)
+                    return Pea(self.x, self.y, self.row)
                 elif self.double_shot and self.shoot_timer >= 10:
                     self.double_shot = False
-                    return Arrow(self.x, self.y, self.row)
+                    return Pea(self.x, self.y, self.row)
         return None
 
     def draw(self):
@@ -114,12 +126,13 @@ class DoubleDartMonkey(Tower):
                         headband_color=(200, 30, 30),
                         has_double_bow=True)
 
-class Gorilla(Tower):
+
+class WallNut(Plant):
     def __init__(self, row, col):
         super().__init__(row, col)
         self.health = 400
 
-    def update(self, birds=None):
+    def update(self, zombies=None):
         return None
 
     def draw(self):
@@ -127,7 +140,9 @@ class Gorilla(Tower):
                         is_gorilla=True,
                         health_ratio=self.health / 400)
 
-class Arrow:
+
+# ─── Projectile ────────────────────────────────────────────────────────────────
+class Pea:
     def __init__(self, x, y, row):
         self.x      = x
         self.y      = y
@@ -158,7 +173,9 @@ class Arrow:
                          (int(self.x-14), int(self.y)),
                          (int(self.x-20), int(self.y+5)), 2)
 
-class LawnMower:
+
+# ─── Gräsklippare ──────────────────────────────────────────────────
+class BowlingBall:
     def __init__(self, row):
         self.row        = row
         self.x          = (WIDTH - COLS * GRID_SIZE) // 2
@@ -167,7 +184,7 @@ class LawnMower:
         self.radius     = 30
         self.damage     = 200
         self.rotation   = 0
-        self.hit_birds = []
+        self.hit_zombies = []
         self.active     = True
 
     def update(self):
@@ -193,20 +210,22 @@ class LawnMower:
                              (self.x-50-i*10, self.y-10+i*10),
                              (self.x-40-i*10, self.y-10+i*10), 2)
 
-class Bird:
-    def __init__(self, row, wave=1, bird_type="robin"):
+
+# ─── fåglar ────────────────────────────────────────────────────────────────────
+class Zombie:
+    def __init__(self, row, wave=1, zombie_type="normal"):
         self.row         = row
         self.x           = WIDTH - 50
         self.y           = 100 + row * GRID_SIZE + GRID_SIZE // 2
-        self.bird_type = bird_type
+        self.zombie_type = zombie_type
 
-        if bird_type == "robin":
+        if zombie_type == "normal":
             self.health = 60  + (wave-1)*15;  self.speed = 0.4+(wave-1)*0.08
             self.reward = 25  + (wave-1)*5;   self.color = (220, 20, 20)
-        elif bird_type == "swallow":
+        elif zombie_type == "fast":
             self.health = 40  + (wave-1)*12;  self.speed = 0.8+(wave-1)*0.12
             self.reward = 30  + (wave-1)*5;   self.color = (220, 200, 180)
-        elif bird_type == "condor":
+        elif zombie_type == "tank":
             self.health = 120 + (wave-1)*30;  self.speed = 0.25+(wave-1)*0.05
             self.reward = 50  + (wave-1)*10;  self.color = (100, 120, 140)
 
@@ -221,19 +240,19 @@ class Bird:
             self.walk_animation += 1
 
     def draw(self):
-        if   self.bird_type == "swallow": self._draw_swallow()
-        elif self.bird_type == "condor":  self._draw_condor()
-        else:                               self._draw_robin()
+        if   self.zombie_type == "fast": self._draw_battle_droid()
+        elif self.zombie_type == "tank": self._draw_super_battle_droid()
+        else:                            self._draw_lightning_mcqueen()
 
         if self.health < self.max_health:
             bw = 44; bh = 6
             hp = max(0, self.health / self.max_health)
-            bar_y = self.y - 72 if self.bird_type == "condor" else self.y - 62
+            bar_y = self.y - 72 if self.zombie_type == "tank" else self.y - 62
             pygame.draw.rect(screen, RED,   (self.x-bw//2, bar_y, bw,    bh))
             pygame.draw.rect(screen, GREEN, (self.x-bw//2, bar_y, bw*hp, bh))
             pygame.draw.rect(screen, BLACK, (self.x-bw//2, bar_y, bw,    bh), 1)
 
-    def _draw_robin(self):
+    def _draw_lightning_mcqueen(self):
         x, y = self.x, self.y
         wa   = self.walk_animation
 
@@ -314,7 +333,7 @@ class Bird:
             pygame.draw.polygon(screen, (220, 130, 0), [(hx+17, hy-3), (hx+8, hy-2), (hx+8, hy+6)])
             pygame.draw.ellipse(screen, (160, 20, 20), (hx+9, hy-2, 6, 6))
 
-    def _draw_swallow(self):
+    def _draw_battle_droid(self):
         x, y = self.x, self.y
         wa   = self.walk_animation
 
@@ -386,7 +405,7 @@ class Bird:
             pygame.draw.polygon(screen, (255, 215, 0), [(hx+16, hy-1), (hx+7, hy-6), (hx+7, hy-1)])
             pygame.draw.polygon(screen, (215, 160, 0), [(hx+16, hy-1), (hx+7, hy-1), (hx+7, hy+6)])
 
-    def _draw_condor(self):
+    def _draw_super_battle_droid(self):
         x, y = self.x, self.y
         wa   = self.walk_animation
 
